@@ -1,3 +1,7 @@
 ## 2025-07-07 - Global Keyboard Accessibility for Pseudo-Buttons
 **Learning:** Adding `tabindex="0"` and `role="button"` makes `div`/`span` elements focusable and semantic, but it does *not* automatically trigger `click` handlers when pressing `Enter` or `Space` (unlike native `<button>` elements). This is a common accessibility trap in apps that heavily rely on pseudo-buttons.
 **Action:** When adding accessibility to non-native interactive elements across an application, establish a global `keydown` event listener to delegate `Enter` and `Space` key presses to `document.activeElement.click()`, ensuring consistent keyboard accessibility without having to refactor every single component.
+
+## 2025-07-26 - Dynamic Accessibility for Injected Content
+**Learning:** When modal content and its interactive elements are generated and injected dynamically by JavaScript, static HTML attributes aren't sufficient. We must leverage `MutationObserver` to patch these elements right after they enter the DOM. Additionally, complex action buttons (like heart icons that change class based on state) require dynamic `aria-label` logic that reads the current visual state to ensure screen readers convey the correct interactive intent (e.g., "Unlike" vs "Like").
+**Action:** When adding accessibility to dynamically injected pseudo-buttons, use `MutationObserver` to attach `role`, `tabindex`, and state-aware `aria-label` attributes to ensure keyboard and screen-reader usability is maintained.

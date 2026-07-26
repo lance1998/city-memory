@@ -113,13 +113,40 @@
     requestAnimationFrame(addA11yAttrs);
   }
 
-  var contentObserver = new MutationObserver(function() {
+var contentObserver = new MutationObserver(function() {
     var content = document.getElementById('detail-content');
     if (content && content.children.length > 0) {
       content.setAttribute('role', 'dialog');
       content.setAttribute('aria-label', '记忆详情');
       var backdrop = content.closest('.detail-modal');
       if (backdrop) backdrop.setAttribute('aria-modal', 'true');
+
+      content.querySelectorAll('.detail-action').forEach(function(btn) {
+        btn.setAttribute('role', 'button');
+        btn.setAttribute('tabindex', '0');
+        var icon = btn.querySelector('i');
+        var span = btn.querySelector('span');
+        if (icon) {
+          var text = span ? span.textContent.trim() : '';
+          var label = '';
+          if (icon.classList.contains('fa-heart')) {
+            var isLiked = btn.classList.contains('active') || icon.classList.contains('fas');
+            label = (isLiked ? '取消点赞' : '点赞') + (text ? ', ' + text : '');
+          } else if (icon.classList.contains('fa-comment')) {
+            label = '评论' + (text ? ', ' + text : '');
+          } else if (icon.classList.contains('fa-star')) {
+            var isFav = btn.classList.contains('active') || icon.classList.contains('fas');
+            label = isFav ? '取消收藏' : '收藏';
+          } else if (icon.classList.contains('fa-share-alt')) {
+            label = '分享';
+          } else if (icon.classList.contains('fa-images')) {
+            label = '同框';
+          }
+          if (label) {
+            btn.setAttribute('aria-label', label);
+          }
+        }
+      });
     }
   });
   var detailContent = document.getElementById('detail-content');
