@@ -93,9 +93,15 @@
     var resultIds = search(query);
     if (resultIds === null) return _origSearch ? _origSearch.call(this, query) : [];
 
+    // ⚡ Bolt: Pre-calculate memory map to convert O(K*M) loop lookup to O(M+K)
+    var memMap = {};
+    if (DB.memories) {
+      DB.memories.forEach(function(m) { memMap[m.id] = m; });
+    }
+
     // Convert IDs to memory objects
     return resultIds.map(function(id) {
-      return DB.memories.find(function(m) { return m.id === id; });
+      return memMap[id];
     }).filter(Boolean);
   };
 
