@@ -18,16 +18,22 @@
   };
 
   // ==================== 工具函数 ====================
+  var _memCache = null;
+  var _lastMemDbSize = 0;
+
   function getMemById(id) {
-    var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-    if (mem) return mem;
-    var found = null;
-    DB.chinaCities.forEach(function(c) {
-      (c.landmarks || []).forEach(function(lm) {
-        if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+    // ⚡ Bolt: Optimize getMemById to avoid O(N*M) lookups on zoom events
+    if (!_memCache || DB.memories.length !== _lastMemDbSize) {
+      _memCache = {};
+      DB.memories.forEach(function(m) { _memCache[String(m.id)] = m; });
+      DB.chinaCities.forEach(function(c) {
+        (c.landmarks || []).forEach(function(lm) {
+          _memCache[String(lm.id)] = Object.assign({}, lm, { city: c.name });
+        });
       });
-    });
-    return found;
+      _lastMemDbSize = DB.memories.length;
+    }
+    return _memCache[String(id)] || null;
   }
 
   function getThumb(mem) {
