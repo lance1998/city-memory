@@ -120,6 +120,28 @@
       content.setAttribute('aria-label', '记忆详情');
       var backdrop = content.closest('.detail-modal');
       if (backdrop) backdrop.setAttribute('aria-modal', 'true');
+
+      content.querySelectorAll('.detail-action').forEach(function(btn) {
+        if (!btn.getAttribute('role')) {
+          btn.setAttribute('role', 'button');
+          btn.setAttribute('tabindex', '0');
+        }
+        var icon = btn.querySelector('i');
+        var span = btn.querySelector('span');
+        if (icon) {
+          var actionStr = '';
+          if (icon.classList.contains('fa-heart')) actionStr = '点赞';
+          else if (icon.classList.contains('fa-comment')) actionStr = '评论';
+          else if (icon.classList.contains('fa-star')) actionStr = '收藏';
+          else if (icon.classList.contains('fa-share-alt')) actionStr = '分享';
+          else if (icon.classList.contains('fa-images')) actionStr = '同框';
+          else actionStr = '操作';
+
+          var countStr = span ? span.textContent.trim() : '';
+          var ariaLabel = countStr ? (actionStr + ', ' + countStr) : actionStr;
+          btn.setAttribute('aria-label', ariaLabel);
+        }
+      });
     }
   });
   var detailContent = document.getElementById('detail-content');
