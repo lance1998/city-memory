@@ -132,16 +132,35 @@
     var _origMarkers = [];
     var THRESHOLD_ZOOM = 13;
     var PIXEL_THRESHOLD = 40;
+    var _memCache = {};
+    var _lastDBSize = 0;
 
     function getMemById(id) {
-      var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-      if (mem) return mem;
+      if (!DB.memories) return null;
+      var idStr = String(id);
+
+      // Invalidate cache if DB size changed (memory added/removed)
+      if (DB.memories.length !== _lastDBSize) {
+        _memCache = {};
+        _lastDBSize = DB.memories.length;
+      }
+
+      if (_memCache[idStr]) return _memCache[idStr];
+
+      var mem = DB.memories.find(function(m) { return String(m.id) === idStr; });
+      if (mem) {
+        _memCache[idStr] = mem;
+        return mem;
+      }
+
       var found = null;
       DB.chinaCities.forEach(function(c) {
         (c.landmarks || []).forEach(function(lm) {
-          if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+          if (String(lm.id) === idStr) found = Object.assign({}, lm, { city: c.name });
         });
       });
+
+      if (found) _memCache[idStr] = found;
       return found;
     }
 
