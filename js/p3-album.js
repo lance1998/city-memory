@@ -18,16 +18,40 @@
   };
 
   // ==================== 工具函数 ====================
+  // ⚡ Bolt: Cache DB lookups for getMemById to optimize from O(N) to O(1)
+  var _memCache = null;
+  var _lastDBSize = -1;
+  var _lastDBRef = null;
+  var _lastCitiesSize = -1;
+  var _lastCitiesRef = null;
+
   function getMemById(id) {
-    var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-    if (mem) return mem;
-    var found = null;
-    DB.chinaCities.forEach(function(c) {
-      (c.landmarks || []).forEach(function(lm) {
-        if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+    var db = DB.memories || [];
+    var cities = DB.chinaCities || [];
+    if (!_memCache || _lastDBSize !== db.length || _lastDBRef !== db || _lastCitiesSize !== cities.length || _lastCitiesRef !== cities) {
+      _memCache = Object.create(null);
+      _lastDBSize = db.length;
+      _lastDBRef = db;
+      _lastCitiesSize = cities.length;
+      _lastCitiesRef = cities;
+      db.forEach(function(m) {
+        var sId = String(m.id);
+        if (_memCache[sId] === undefined) _memCache[sId] = m;
       });
-    });
-    return found;
+      cities.forEach(function(c) {
+        (c.landmarks || []).forEach(function(lm) {
+          var sId = String(lm.id);
+          if (_memCache[sId] === undefined) {
+            _memCache[sId] = Object.assign({}, lm, { city: c.name });
+          }
+        });
+      });
+    }
+    var strId = String(id);
+    var mem = _memCache[strId];
+    if (mem !== undefined) return mem;
+    _memCache[strId] = null;
+    return null;
   }
 
   function getThumb(mem) {
