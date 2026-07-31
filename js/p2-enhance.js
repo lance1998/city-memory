@@ -133,16 +133,39 @@
     var THRESHOLD_ZOOM = 13;
     var PIXEL_THRESHOLD = 40;
 
+    var _memCache = null;
+    var _lastDBRef = null;
+    var _lastDBSize = -1;
+
     function getMemById(id) {
-      var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-      if (mem) return mem;
-      var found = null;
-      DB.chinaCities.forEach(function(c) {
-        (c.landmarks || []).forEach(function(lm) {
-          if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
-        });
-      });
-      return found;
+      if (!_memCache || _lastDBRef !== DB.memories || _lastDBSize !== DB.memories.length) {
+        _memCache = Object.create(null);
+        if (DB.memories) {
+          DB.memories.forEach(function(m) {
+            _memCache[String(m.id)] = m;
+          });
+        }
+        if (DB.chinaCities) {
+          DB.chinaCities.forEach(function(c) {
+            (c.landmarks || []).forEach(function(lm) {
+              var strId = String(lm.id);
+              if (_memCache[strId] === undefined) {
+                var found = Object.assign({}, lm, { city: c.name });
+                found._isDynamic = true;
+                _memCache[strId] = found;
+              }
+            });
+          });
+        }
+        _lastDBRef = DB.memories;
+        _lastDBSize = DB.memories ? DB.memories.length : 0;
+      }
+
+      var res = _memCache[String(id)];
+      if (res && res._isDynamic) {
+        return Object.assign({}, res);
+      }
+      return res || null;
     }
 
     function getThumb(mem) {
