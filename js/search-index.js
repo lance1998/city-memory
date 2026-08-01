@@ -94,8 +94,10 @@
     if (resultIds === null) return _origSearch ? _origSearch.call(this, query) : [];
 
     // Convert IDs to memory objects
+    var memMap = Object.create(null);
+    DB.memories.forEach(function(m) { memMap[m.id] = m; });
     return resultIds.map(function(id) {
-      return DB.memories.find(function(m) { return m.id === id; });
+      return memMap[id];
     }).filter(Boolean);
   };
 
