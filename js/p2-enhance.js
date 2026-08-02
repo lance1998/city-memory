@@ -133,16 +133,26 @@
     var THRESHOLD_ZOOM = 13;
     var PIXEL_THRESHOLD = 40;
 
+    var _memCache = null;
+    var _lastDBSize = -1;
+    var _lastDBRef = null;
     function getMemById(id) {
-      var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-      if (mem) return mem;
-      var found = null;
-      DB.chinaCities.forEach(function(c) {
-        (c.landmarks || []).forEach(function(lm) {
-          if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+      if (_lastDBSize !== DB.memories.length || _lastDBRef !== DB.memories) {
+        _memCache = Object.create(null);
+        DB.memories.forEach(function(m) { _memCache[String(m.id)] = m; });
+        DB.chinaCities.forEach(function(c) {
+          (c.landmarks || []).forEach(function(lm) {
+            if (_memCache[String(lm.id)] === undefined) {
+              _memCache[String(lm.id)] = Object.assign({}, lm, { city: c.name, _isDynamic: true });
+            }
+          });
         });
-      });
-      return found;
+        _lastDBSize = DB.memories.length;
+        _lastDBRef = DB.memories;
+      }
+      var res = _memCache[String(id)];
+      if (!res) return null;
+      return res._isDynamic ? Object.assign({}, res) : res;
     }
 
     function getThumb(mem) {
