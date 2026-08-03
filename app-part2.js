@@ -1280,8 +1280,13 @@
       L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
         subdomains: '1234', maxZoom: 19, attribution: '&copy; 高德地图'
       }).addTo(map);
+      // ⚡ Bolt: Pre-calculate memory map to optimize O(N*M) lookup in footprints loop
+      const memMap = new Map();
+      if (DB.memories) {
+        DB.memories.forEach(m => memMap.set(m.id, m));
+      }
       DB.footprints.forEach(id => {
-        const m = DB.memories.find(x => x.id === id);
+        const m = memMap.get(id);
         if (!m) return;
         const color = this.getMarkerColor(m.year);
         const icon = L.divIcon({
