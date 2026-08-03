@@ -120,6 +120,41 @@
       content.setAttribute('aria-label', '记忆详情');
       var backdrop = content.closest('.detail-modal');
       if (backdrop) backdrop.setAttribute('aria-modal', 'true');
+
+      // 添加 .detail-action 无障碍支持
+      content.querySelectorAll('.detail-action').forEach(function(btn) {
+        if (!btn.getAttribute('role')) {
+          btn.setAttribute('role', 'button');
+          btn.setAttribute('tabindex', '0');
+        }
+        var icon = btn.querySelector('i');
+        var span = btn.querySelector('span');
+        if (icon) {
+          var label = '';
+          var iconClass = icon.className || '';
+          if (iconClass.indexOf('fa-heart') !== -1) {
+            label = btn.classList.contains('active') || iconClass.indexOf('fas') !== -1 ? '取消点赞' : '点赞';
+          } else if (iconClass.indexOf('fa-comment') !== -1) {
+            label = '评论';
+          } else if (iconClass.indexOf('fa-star') !== -1) {
+            label = btn.classList.contains('active') || iconClass.indexOf('fas') !== -1 ? '取消收藏' : '收藏';
+          } else if (iconClass.indexOf('fa-share-alt') !== -1) {
+            label = '分享';
+          } else if (iconClass.indexOf('fa-images') !== -1) {
+            label = '同框';
+          } else if (iconClass.indexOf('fa-map-marked-alt') !== -1) {
+            label = '地图';
+          } else if (span && span.textContent) {
+            label = span.textContent.trim();
+          }
+          if (span && span.textContent && span.textContent.trim() !== label && !isNaN(parseInt(span.textContent.trim(), 10))) {
+            label += ', ' + span.textContent.trim();
+          }
+          if (label && btn.getAttribute('aria-label') !== label) {
+            btn.setAttribute('aria-label', label);
+          }
+        }
+      });
     }
   });
   var detailContent = document.getElementById('detail-content');

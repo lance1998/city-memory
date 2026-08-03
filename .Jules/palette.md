@@ -1,3 +1,6 @@
 ## 2025-07-07 - Global Keyboard Accessibility for Pseudo-Buttons
 **Learning:** Adding `tabindex="0"` and `role="button"` makes `div`/`span` elements focusable and semantic, but it does *not* automatically trigger `click` handlers when pressing `Enter` or `Space` (unlike native `<button>` elements). This is a common accessibility trap in apps that heavily rely on pseudo-buttons.
 **Action:** When adding accessibility to non-native interactive elements across an application, establish a global `keydown` event listener to delegate `Enter` and `Space` key presses to `document.activeElement.click()`, ensuring consistent keyboard accessibility without having to refactor every single component.
+## 2025-07-07 - Compound ARIA Labels for Icon-Text Buttons with Counts
+**Learning:** When adding accessibility to icon-text buttons that visually display only a numerical count (e.g., likes or comments), simple ARIA labels or relying on the child text is insufficient. The screen reader will just announce the number without context.
+**Action:** Always construct and dynamically update a compound `aria-label` that includes both the action's intent/state (e.g., "点赞", "取消点赞") and the count (e.g., "15") to provide adequate context for screen readers. E.g., `aria-label="点赞, 15"`.
