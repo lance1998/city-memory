@@ -18,16 +18,35 @@
   };
 
   // ==================== 工具函数 ====================
+  var _memCache = null;
+  var _lastDBSize = -1;
+  var _lastDBRef = null;
+
   function getMemById(id) {
-    var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-    if (mem) return mem;
-    var found = null;
-    DB.chinaCities.forEach(function(c) {
-      (c.landmarks || []).forEach(function(lm) {
-        if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+    if (!DB.memories) return null;
+    // ⚡ Bolt: Cache DB objects for O(1) lookup during heavy map iteration.
+    if (_lastDBSize !== DB.memories.length || _lastDBRef !== DB.memories) {
+      _memCache = Object.create(null);
+      DB.memories.forEach(function(m) {
+        _memCache[m.id] = m;
       });
-    });
-    return found;
+      DB.chinaCities.forEach(function(c) {
+        (c.landmarks || []).forEach(function(lm) {
+          if (_memCache[lm.id] === undefined) {
+            _memCache[lm.id] = Object.assign({}, lm, { city: c.name, _isDynamic: true });
+          }
+        });
+      });
+      _lastDBSize = DB.memories.length;
+      _lastDBRef = DB.memories;
+    }
+    var res = _memCache[id];
+    if (res === undefined) {
+      _memCache[id] = null; // Cache misses
+      return null;
+    }
+    // Clone dynamically generated landmark objects to avoid reference bugs
+    return (res && res._isDynamic) ? Object.assign({}, res) : res;
   }
 
   function getThumb(mem) {
