@@ -133,16 +133,42 @@
     var THRESHOLD_ZOOM = 13;
     var PIXEL_THRESHOLD = 40;
 
+    var _memCache = Object.create(null);
+    var _lastDBSize = 0;
+    var _lastDBRef = null;
+
     function getMemById(id) {
-      var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-      if (mem) return mem;
+      // ⚡ Bolt: Memoize O(N*M) lookup inside high-frequency map operations
+      if (DB.memories !== _lastDBRef || (DB.memories && DB.memories.length !== _lastDBSize)) {
+        _memCache = Object.create(null);
+        _lastDBRef = DB.memories;
+        _lastDBSize = DB.memories ? DB.memories.length : 0;
+      }
+
+      var idStr = String(id);
+      if (idStr in _memCache) {
+        var res = _memCache[idStr];
+        return res ? (res._isDynamic ? Object.assign({}, res) : res) : null;
+      }
+
+      var mem = DB.memories.find(function(m) { return String(m.id) === idStr; });
+      if (mem) {
+        _memCache[idStr] = mem;
+        return mem;
+      }
+
       var found = null;
       DB.chinaCities.forEach(function(c) {
         (c.landmarks || []).forEach(function(lm) {
-          if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
+          if (String(lm.id) === idStr) {
+            found = Object.assign({}, lm, { city: c.name });
+            found._isDynamic = true;
+          }
         });
       });
-      return found;
+
+      _memCache[idStr] = found; // Cache both positive and negative lookups
+      return found ? Object.assign({}, found) : null;
     }
 
     function getThumb(mem) {
