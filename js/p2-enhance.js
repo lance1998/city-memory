@@ -133,16 +133,61 @@
     var THRESHOLD_ZOOM = 13;
     var PIXEL_THRESHOLD = 40;
 
+    var _memCache = null;
+    var _lastMemoriesRef = null;
+    var _lastMemoriesLen = -1;
+    var _lastCitiesRef = null;
+
     function getMemById(id) {
-      var mem = DB.memories.find(function(m) { return String(m.id) === String(id); });
-      if (mem) return mem;
-      var found = null;
-      DB.chinaCities.forEach(function(c) {
-        (c.landmarks || []).forEach(function(lm) {
-          if (String(lm.id) === String(id)) found = Object.assign({}, lm, { city: c.name });
-        });
-      });
-      return found;
+      var strId = String(id);
+
+      // Check cache validity (reference and size checks)
+      if (!_memCache ||
+          _lastMemoriesRef !== DB.memories ||
+          _lastMemoriesLen !== DB.memories.length ||
+          _lastCitiesRef !== DB.chinaCities) {
+
+        _memCache = Object.create(null);
+        _lastMemoriesRef = DB.memories;
+        _lastMemoriesLen = DB.memories ? DB.memories.length : 0;
+        _lastCitiesRef = DB.chinaCities;
+
+        // Populate cache from memories
+        if (DB.memories) {
+          DB.memories.forEach(function(m) {
+            _memCache[String(m.id)] = m;
+          });
+        }
+
+        // Populate cache from landmarks if not already present
+        if (DB.chinaCities) {
+          DB.chinaCities.forEach(function(c) {
+            (c.landmarks || []).forEach(function(lm) {
+              var lid = String(lm.id);
+              if (_memCache[lid] === undefined) {
+                // Tag dynamic objects to clone on retrieval to prevent reference sharing bugs
+                _memCache[lid] = Object.assign({}, lm, { city: c.name, _isDynamic: true });
+              }
+            });
+          });
+        }
+      }
+
+      var res = _memCache[strId];
+      // Cache negative lookups
+      if (res === undefined) {
+        _memCache[strId] = null;
+        return null;
+      }
+
+      // Clone dynamic objects to prevent reference pollution
+      if (res && res._isDynamic) {
+        var clone = Object.assign({}, res);
+        delete clone._isDynamic;
+        return clone;
+      }
+
+      return res;
     }
 
     function getThumb(mem) {
