@@ -125,7 +125,7 @@
           'display: inline-block;' +
         '">' + escHtml(item.badge) + '</span>' : '';
 
-      return '<div class="profile-menu-item" style="' +
+      return '<div class="profile-menu-item" role="button" tabindex="0" style="' +
         'display: flex;' +
         'align-items: center;' +
         'padding: 14px 0;' +
