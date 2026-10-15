@@ -69,7 +69,7 @@
     });
     var searchInput = document.getElementById('discover-search');
     if (searchInput) searchInput.setAttribute('aria-label', '搜索地标、回忆、标签');
-    document.querySelectorAll('.filter-btn').forEach(function(btn) {
+    document.querySelectorAll('.filter-btn, .sort-btn').forEach(function(btn) {
       btn.setAttribute('role', 'button');
       btn.setAttribute('tabindex', '0');
     });
@@ -98,7 +98,7 @@
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Enter' || e.key === ' ') {
       var el = document.activeElement;
-      if (el && (el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab' || el.classList.contains('filter-btn') || el.classList.contains('map-locate-btn') || el.classList.contains('search-clear-btn'))) {
+      if (el && (el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab' || el.classList.contains('filter-btn') || el.classList.contains('sort-btn') || el.classList.contains('map-locate-btn') || el.classList.contains('search-clear-btn'))) {
         e.preventDefault();
         el.click();
       }
@@ -120,6 +120,33 @@
       content.setAttribute('aria-label', '记忆详情');
       var backdrop = content.closest('.detail-modal');
       if (backdrop) backdrop.setAttribute('aria-modal', 'true');
+
+      content.querySelectorAll('.detail-action').forEach(function(btn) {
+        if (!btn.hasAttribute('role')) {
+          btn.setAttribute('role', 'button');
+          btn.setAttribute('tabindex', '0');
+        }
+        var icon = btn.querySelector('i');
+        if (icon) {
+          var span = btn.querySelector('span');
+          var text = span ? span.textContent.trim() : '';
+          var label = '';
+          if (icon.classList.contains('fa-heart')) {
+            label = btn.classList.contains('active') ? '取消点赞' : '点赞';
+            if (text && !isNaN(text)) label += ', ' + text;
+          } else if (icon.classList.contains('fa-comment')) {
+            label = '评论';
+            if (text && !isNaN(text)) label += ', ' + text;
+          } else if (icon.classList.contains('fa-star')) {
+            label = btn.classList.contains('active') ? '取消收藏' : '收藏';
+          } else if (icon.classList.contains('fa-share-alt')) {
+            label = '分享';
+          } else if (icon.classList.contains('fa-images')) {
+            label = '同框';
+          }
+          if (label) btn.setAttribute('aria-label', label);
+        }
+      });
     }
   });
   var detailContent = document.getElementById('detail-content');
